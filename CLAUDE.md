@@ -36,6 +36,7 @@ The server (`parquette.lights.server`) wires together a small pipeline:
 - **OSCManager** (`osc.py`) handles bidirectional OSC with Open Stage Control. Parameters are wrapped as `OSCParam` so UI controls and server state stay in sync.
 - **PresetManager** (`preset_manager.py`) serializes/loads parameter state to `params.pickle`.
 - **ClientTracker** (`util/client_tracker.py`) tracks connected OSC clients so UI state can be re-pushed on reconnect.
+- **HealthServer** (`health.py`) serves `GET /health` as JSON over HTTP on port 5007 (`--health-port`) for remote monitoring: OSC listener thread alive, last DMX status, UI client count, uptime. 200 when the OSC listener is alive, 503 when not. It exists because OSC/UDP cannot answer "are you up" — no handler replies to the sender.
 
 The Open Stage Control front-end (in `open-stage-control/layout-config.json`) is the UI; it talks to the server over OSC. Web UI is served at port 8080 by Open Stage Control, server listens for OSC on 5005 and sends to OSC on 5006 by default.
 

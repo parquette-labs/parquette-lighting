@@ -13,6 +13,7 @@ from .category import Category
 from .coord_system_state import CoordSystemState
 from .osc import OSCManager, OSCParam
 from .dmx import DMXManager
+from .health import HealthServer
 from .patching import Categories, create_builders
 from .preset_manager import PresetManager
 from .scene import Scene, SceneManager
@@ -35,6 +36,13 @@ from .util.session_store import SessionStore
     show_default=True,
     type=int,
     help="The local port to listen for OSC commands on.",
+)
+@click.option(
+    "--health-port",
+    default=5007,
+    show_default=True,
+    type=int,
+    help="Port for the HTTP JSON health endpoint (GET /health), bound on --local-ip.",
 )
 @click.option(
     "--target-ip",
@@ -207,6 +215,7 @@ from .util.session_store import SessionStore
 def run(
     local_ip: str,
     local_port: int,
+    health_port: int,
     target_ip: str,
     target_port: int,
     art_net_ip: str,
@@ -446,6 +455,10 @@ def run(
     print("Start OSC server", flush=True)
     osc.serve(threaded=True)
 
+    print("Start health endpoint on port {}".format(health_port), flush=True)
+    health = HealthServer(osc, dmx, client_tracker, host=local_ip, port=health_port)
+    health.start()
+
     # Restore persisted session state (active presets, master fader values)
     # before the initial sync, so the front end is pushed the restored
     # values rather than defaults.
@@ -545,6 +558,7 @@ def run(
         audio_capture.terminate()
         print("Close OSC server", flush=True)
         osc.close()
+        health.close()
         print("Close DMX port", flush=True)
         dmx.close()
 
