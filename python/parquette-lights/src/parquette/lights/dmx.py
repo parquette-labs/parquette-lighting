@@ -119,6 +119,9 @@ class DMXManager(object):
         self.desired_port: Optional[str] = None
         self.active_port: Optional[str] = None
         self.device_dirty: bool = False
+        # The most recent line pushed to /dmx/status, kept so the HTTP health
+        # endpoint can report it on request; the OSC push is event-driven only.
+        self.last_status: Optional[str] = None
 
         # Auto-reconnect: retry reopening a dropped enttec port, comport-gated
         # with exponential backoff. Toggled by --dmx-auto-reconnect.
@@ -158,7 +161,9 @@ class DMXManager(object):
 
     def send_status(self, msg: str) -> None:
         """Push a human-readable DMX status/error line to the UI. Event-driven
-        only -- not re-sent to clients that connect after the event."""
+        only -- not re-sent to clients that connect after the event. The line is
+        also kept in last_status for the health endpoint."""
+        self.last_status = msg
         self.osc.send_osc("/dmx/status", [msg])
 
     def request_port(self, port: Optional[str]) -> None:

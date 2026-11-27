@@ -34,6 +34,14 @@ class ClientTracker:
 
         osc.dispatcher.map(heartbeat_addr, self._on_heartbeat)
 
+    @property
+    def client_count(self) -> int:
+        """Live UI sessions: those heard from within the timeout."""
+        now = time.time()
+        return sum(
+            1 for seen in list(self._heartbeats.values()) if now - seen <= self.timeout
+        )
+
     def _on_heartbeat(self, _addr: str, *args) -> None:
         if not args:
             return
